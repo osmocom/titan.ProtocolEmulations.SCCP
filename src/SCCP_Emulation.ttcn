@@ -4773,6 +4773,83 @@ group SCCPFunctions
 
   }//processing_PDU_SCCP_ExtUnitdata
 
+
+  //******************************************************************
+  //   processing_ASP_MTP3_PAUSE
+  //******************************************************************
+  function processing_ASP_MTP3_PAUSE ( in ASP_MTP3_PAUSE pl_ASP_MTP3_PAUSE)
+  runs on SCCP_CT
+  {
+
+    var template (value) ASP_SCCP_N_PCSTATE_ind vl_N_PCSTATE_ind := t_ASP_N_PCSTATE_ind(
+      affectedSP := SCCP_SPC_int2bit(pl_ASP_MTP3_PAUSE.affected_dpc, v_SCCPServiceType, v_SIO),
+      spStatus := SCCP_PAR_SP_Status_inaccessible,
+      remSCCPStatus := SCCP_PAR_Remote_SCCP_Status_unavailable_unknown,
+      restrictedImportanceLevel := omit);
+
+    SCCP_SP_PORT.send(vl_N_PCSTATE_ind);
+    return;
+
+  }//processing_ASP_MTP3_PAUSE
+
+  //******************************************************************
+  //   processing_ASP_MTP3_RESUME
+  //******************************************************************
+  function processing_ASP_MTP3_RESUME ( in ASP_MTP3_RESUME pl_ASP_MTP3_RESUME)
+  runs on SCCP_CT
+  {
+
+    var template (value) ASP_SCCP_N_PCSTATE_ind vl_N_PCSTATE_ind := t_ASP_N_PCSTATE_ind(
+      affectedSP := SCCP_SPC_int2bit(pl_ASP_MTP3_RESUME.affected_dpc, v_SCCPServiceType, v_SIO),
+      spStatus := SCCP_PAR_SP_Status_accessible,
+      remSCCPStatus := SCCP_PAR_Remote_SCCP_Status_available,
+      restrictedImportanceLevel := omit);
+
+    SCCP_SP_PORT.send(vl_N_PCSTATE_ind);
+    return;
+
+  }//processing_ASP_MTP3_RESUME
+
+  //******************************************************************
+  //   processing_ASP_MTP3_STATUS
+  //******************************************************************
+  function processing_ASP_MTP3_STATUS ( in ASP_MTP3_STATUS pl_ASP_MTP3_STATUS)
+  runs on SCCP_CT
+  {
+    var SCCP_PAR_SP_Status spStatus;
+    var SCCP_PAR_SP_Status remSCCPStatus;
+    var template (omit) SCCP_PAR_Importance importance := omit;
+    var template (value) ASP_SCCP_N_PCSTATE_ind vl_N_PCSTATE_ind;
+
+    if (pl_ASP_MTP3_STATUS.cause == 3) { /* Congested */
+      spStatus := SCCP_PAR_SP_Status_congested;
+      if (ispresent(pl_ASP_MTP3_STATUS.congestion_level)) {
+          importance := pl_ASP_MTP3_STATUS.congestion_level;
+          if (pl_ASP_MTP3_STATUS.congestion_level != 0) {
+            remSCCPStatus := SCCP_PAR_Remote_SCCP_Status_congested;
+          } else {
+            remSCCPStatus := SCCP_PAR_Remote_SCCP_Status_available;
+          }
+      } else {
+        remSCCPStatus := SCCP_PAR_Remote_SCCP_Status_congested;
+      }
+    } else {
+      spStatus := SCCP_PAR_SP_Status_accessible;
+      remSCCPStatus := SCCP_PAR_Remote_SCCP_Status_unavailable_unknown;
+    }
+
+
+    vl_N_PCSTATE_ind := t_ASP_N_PCSTATE_ind(
+      affectedSP := SCCP_SPC_int2bit(pl_ASP_MTP3_STATUS.affected_dpc, v_SCCPServiceType, v_SIO),
+      spStatus := SCCP_PAR_SP_Status_accessible,
+      remSCCPStatus := SCCP_PAR_Remote_SCCP_Status_unavailable_unknown,
+      restrictedImportanceLevel := omit);
+
+    SCCP_SP_PORT.send(vl_N_PCSTATE_ind);
+    return;
+
+  }//processing_ASP_MTP3_STATUS
+
 //******************************************************************
 //  Part 2  Receiving msg on port "SCCP_PORT" (User Part)
 //******************************************************************
@@ -5415,6 +5492,9 @@ function ScanEvents()  runs on SCCP_CT
 {//startfunction
 
   var       PDU_SCCP vl_PDU_SCCP;
+  var       ASP_MTP3_PAUSE vl_ASP_MTP3_PAUSE;
+  var       ASP_MTP3_RESUME vl_ASP_MTP3_RESUME;
+  var       ASP_MTP3_STATUS vl_ASP_MTP3_STATUS;
 
   var        ASP_SCCP_N_CONNECT_req     vl_N_CONNECT_req;
   var        ASP_SCCP_N_CONNECT_ind     vl_N_CONNECT_ind;
@@ -5563,6 +5643,21 @@ function ScanEvents()  runs on SCCP_CT
         }
         else
         { log ("Unsupported message received and discarded"); }
+      }
+
+    [] MTP3_SCCP_PORT.receive(ASP_MTP3_PAUSE : ? ) -> value vl_ASP_MTP3_PAUSE
+      {
+        processing_ASP_MTP3_PAUSE(vl_ASP_MTP3_PAUSE);
+      }
+
+    [] MTP3_SCCP_PORT.receive(ASP_MTP3_RESUME : ? ) -> value vl_ASP_MTP3_RESUME
+      {
+        processing_ASP_MTP3_RESUME(vl_ASP_MTP3_RESUME);
+      }
+
+    [] MTP3_SCCP_PORT.receive(ASP_MTP3_STATUS : ? ) -> value vl_ASP_MTP3_STATUS
+      {
+        processing_ASP_MTP3_STATUS(vl_ASP_MTP3_STATUS);
       }
 
     []MTP3_SCCP_PORT.receive

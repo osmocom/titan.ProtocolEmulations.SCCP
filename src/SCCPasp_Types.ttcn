@@ -254,6 +254,28 @@ type integer SCCP_PAR_User_Status;
 
 type integer SCCP_PAR_Subsystem_multi_indicator;
 
+//--------------------------------------------------------------------------------
+// Parameter Signalling point status (Q711 6.3.2.2.5)
+//--------------------------------------------------------------------------------
+
+type integer SCCP_PAR_SP_Status;
+
+const integer SCCP_PAR_SP_Status_inaccessible:=1;
+const integer SCCP_PAR_SP_Status_congested:=2;
+const integer SCCP_PAR_SP_Status_accessible:=3;
+
+//--------------------------------------------------------------------------------
+// Parameter Remote SCCP status (Q711 6.3.2.2.6)
+//--------------------------------------------------------------------------------
+
+type integer SCCP_PAR_Remote_SCCP_Status;
+
+const integer SCCP_PAR_Remote_SCCP_Status_available:=1;
+const integer SCCP_PAR_Remote_SCCP_Status_unavailable_unknown:=2;
+const integer SCCP_PAR_Remote_SCCP_Status_unequipped:=3;
+const integer SCCP_PAR_Remote_SCCP_Status_inaccessible:=4;
+const integer SCCP_PAR_Remote_SCCP_Status_congested:=5;
+
 }//endgroup ASPParameters
 
 group ASPTypes
@@ -384,6 +406,14 @@ type record ASP_SCCP_N_STATE_ind
 }
 
 
+type record ASP_SCCP_N_PCSTATE_ind
+{
+  SCCP_ASPfield_SignallingPointCode  affectedSP   ,
+  SCCP_PAR_SP_Status                 spStatus     ,
+  SCCP_PAR_Remote_SCCP_Status        remSCCPStatus optional,
+  SCCP_PAR_Importance                restrictedImportanceLevel optional
+}
+
 
 type record ASP_SCCP_N_RESET_req
 {
@@ -430,8 +460,8 @@ message
   out   ASP_SCCP_N_CONNECT_ind,   ASP_SCCP_N_CONNECT_cfm,
         ASP_SCCP_N_DATA_ind,      ASP_SCCP_N_DISCONNECT_ind,
         ASP_SCCP_N_UNITDATA_ind,  ASP_SCCP_N_NOTICE_ind,
-        ASP_SCCP_N_STATE_ind,     ASP_SCCP_N_RESET_ind,
-        ASP_SCCP_N_RESET_cfm;
+        ASP_SCCP_N_STATE_ind,     ASP_SCCP_N_PCSTATE_ind,
+        ASP_SCCP_N_RESET_ind,     ASP_SCCP_N_RESET_cfm;
 
 } with {extension "internal"}
 
@@ -443,8 +473,8 @@ message
   in  ASP_SCCP_N_CONNECT_ind,   ASP_SCCP_N_CONNECT_cfm,
       ASP_SCCP_N_DATA_ind,      ASP_SCCP_N_DISCONNECT_ind,
       ASP_SCCP_N_UNITDATA_ind,  ASP_SCCP_N_NOTICE_ind,
-      ASP_SCCP_N_STATE_ind,     ASP_SCCP_N_RESET_ind,
-      ASP_SCCP_N_RESET_cfm;
+      ASP_SCCP_N_STATE_ind,     ASP_SCCP_N_PCSTATE_ind,
+      ASP_SCCP_N_RESET_ind,     ASP_SCCP_N_RESET_cfm;
 
   out ASP_SCCP_N_CONNECT_req,   ASP_SCCP_N_CONNECT_res,
       ASP_SCCP_N_DATA_req,      ASP_SCCP_N_DISCONNECT_req,
@@ -683,6 +713,20 @@ template         ASP_SCCP_N_STATE_ind  t_ASP_N_STATE_ind
     subsystmultiindicator :=PAR_Smi
   }
 
+template         ASP_SCCP_N_PCSTATE_ind  t_ASP_N_PCSTATE_ind
+(
+  template              SCCP_ASPfield_SignallingPointCode   affectedSP                ,
+  template              SCCP_PAR_SP_Status                  spStatus                  ,
+  template              SCCP_PAR_Remote_SCCP_Status         remSCCPStatus             ,
+  template              SCCP_PAR_Importance                 restrictedImportanceLevel
+):=
+  {
+  affectedSP := affectedSP,
+  spStatus :=  spStatus,
+  remSCCPStatus := remSCCPStatus,
+  restrictedImportanceLevel := restrictedImportanceLevel
+  }
+
 template          ASP_SCCP_N_RESET_req t_ASP_N_RESET_req
 (
   template        	SCCP_PAR_Originator     PAR_Originator,
@@ -856,6 +900,14 @@ template         ASP_SCCP_N_STATE_ind  tr_ASP_N_STATE_ind:=
   affectedSubSystem     :=?,
   userStatus            :=?,
   subsystmultiindicator :=*
+}
+
+template         ASP_SCCP_N_PCSTATE_ind  tr_ASP_N_PCSTATE_ind:=
+{
+  affectedSP := ?,
+  spStatus :=  ?,
+  remSCCPStatus := ?,
+  restrictedImportanceLevel := ?
 }
 
 template          ASP_SCCP_N_RESET_req tr_ASP_N_RESET_req:=

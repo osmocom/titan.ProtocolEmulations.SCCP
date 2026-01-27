@@ -41,7 +41,10 @@ type integer UnhandledProtocol;
 //Version to internal port
 type port MTP3asp_SCCP_PT  message
 {
-  in  PDU_SCCP;
+  in  PDU_SCCP,
+      ASP_MTP3_PAUSE,
+      ASP_MTP3_RESUME,
+      ASP_MTP3_STATUS;
   out ASP_MTP3_TRANSFERreq_sccp;
 }
 with
@@ -52,16 +55,19 @@ with
     in( ASP_MTP3_TRANSFERind
          -> PDU_SCCP: function(f_dec_MTP_to_SCCP),
             - : discard;
-        ASP_MTP3_PAUSE -> -: discard;
-        ASP_MTP3_RESUME -> -: discard;
-        ASP_MTP3_STATUS -> -: discard)
+	      ASP_MTP3_PAUSE -> ASP_MTP3_PAUSE: simple;
+	      ASP_MTP3_RESUME -> ASP_MTP3_RESUME: simple;
+        ASP_MTP3_STATUS -> ASP_MTP3_STATUS: simple)
    "
 }
 #else
 //Version to external port
 type port MTP3asp_SCCP_PT  message
 {
-  in  PDU_SCCP;
+  in  PDU_SCCP,
+      ASP_MTP3_PAUSE,
+      ASP_MTP3_RESUME,
+      ASP_MTP3_STATUS;
   in  UnhandledProtocol;
   out ASP_MTP3_TRANSFERreq_sccp;
 }
@@ -73,9 +79,9 @@ with
     in( ASP_MTP3_TRANSFERind ->
           PDU_SCCP: function(f_dec_MTP_to_SCCP),
           UnhandledProtocol: function(f_dec_MTP_to_UnhandledProtocol);
-        ASP_MTP3_PAUSE -> -: discard;
-        ASP_MTP3_RESUME -> -: discard;
-        ASP_MTP3_STATUS -> -: discard)
+	      ASP_MTP3_PAUSE -> ASP_MTP3_PAUSE: simple;
+	      ASP_MTP3_RESUME -> ASP_MTP3_RESUME: simple;
+        ASP_MTP3_STATUS -> ASP_MTP3_STATUS: simple)
    "
 }
 
